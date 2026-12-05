@@ -267,7 +267,7 @@ export default function Library({cbts,available}:{cbts:CbtSummary[];available:bo
           </div>
         </div>
 
-        <div className="cbt-list">
+        <div key={query?'search':activeTab} className="cbt-list list-animate">
           {visibleItems.length===0?(
             <div className="empty-filter">
               No exams match "{query}".{' '}

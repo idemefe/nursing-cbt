@@ -34,19 +34,13 @@ export default async function Home(){
 
       <main className="container home-main">
         <section className="workspace-header">
-          <h1>Before the exam hall.</h1>
-          <p className="workspace-sub">
-            Timed 250-question nursing council mocks with full clinical rationales and automatic device sync.
-          </p>
-          <div className="workspace-meta-line">
-            <span>{cbts.length} full CBTs</span>
-            <span>·</span>
-            <span>{totalQuestions.toLocaleString()} questions</span>
-            <span>·</span>
-            <span>120 min · 70% pass</span>
-            <span>·</span>
-            <span>No account required</span>
+          <div className="workspace-title-row">
+            <h1>Practice</h1>
+            <span className="workspace-tag mono">120 min · 70% pass · offline</span>
           </div>
+          <p className="workspace-sub">
+            Your quiet room before the exam hall. Full 250-question nursing council mocks with clinical rationales.
+          </p>
         </section>
 
         <Library cbts={cbts} available={available}/>

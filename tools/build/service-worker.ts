@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const worker=self as unknown as ServiceWorkerGlobalScope;
-const CACHE='prehall-shell-v2';
+const CACHE='prehall-shell-v3';
 worker.addEventListener('install',event=>{event.waitUntil(worker.skipWaiting());});
 worker.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
