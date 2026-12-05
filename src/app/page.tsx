@@ -1,5 +1,4 @@
 import { Brand,Credit } from '@/components/Brand';
-import ArrowIcon from '@/components/ArrowIcon';
 import Library from '@/components/Library';
 import ThemeToggle from '@/components/ThemeToggle';
 import { listCbts } from '@/lib/server/attempts';
@@ -27,88 +26,30 @@ export default async function Home(){
         <div className="container header-inner">
           <Brand/>
           <div className="header-right">
-            <span className="header-note">
-              <span className="status-dot"/>
-              Clinical Licensing CBT
-            </span>
+            <span className="header-meta mono">{cbts.length} exams · {totalQuestions.toLocaleString()} Qs</span>
             <ThemeToggle/>
           </div>
         </div>
       </header>
 
       <main className="container home-main">
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="hero-badge">
-              <span className="status-dot"/>
-              NMCN &amp; Nursing Council Exam Simulator
-            </span>
-            <h1>
-              Master your <em>clinical licensing</em> exams.
-            </h1>
-            <p className="hero-description">
-              Train under real 250-question timed CBT conditions with instant clinical rationales, offline resilience, and zero distractions.
-            </p>
-            <div className="hero-cta-row">
-              <a className="button primary" href="#practice-tests">
-                Start practicing <ArrowIcon/>
-              </a>
-            </div>
-            <div className="hero-stats">
-              <span className="hero-stat-pill"><strong>{cbts.length}</strong> Full CBTs</span>
-              <span className="hero-stat-pill"><strong>{totalQuestions.toLocaleString()}</strong> Questions</span>
-              <span className="hero-stat-pill">Offline-ready</span>
-              <span className="hero-stat-pill">No account needed</span>
-            </div>
-          </div>
-
-          <aside className="practice-note" aria-label="Exam simulator overview">
-            <div className="note-top">
-              <span className="tiny-label">REAL EXAM SIMULATION</span>
-              <span className="note-chip">70% Pass Mark</span>
-            </div>
-            <svg className="note-graphic" viewBox="0 0 280 110" fill="none" aria-hidden="true">
-              <path
-                className="ecg-path"
-                d="M0 74h52l14-18 16 36 22-72 20 54h38l14-15 16 15h88"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <p className="practice-note-headline">Built for high-stakes clinical clarity.</p>
-            <p className="practice-note-sub">Shuffled stems, server-side timer, and full post-exam rationale review.</p>
-            <div className="note-bottom">
-              <span>250 Qs · 120 Mins</span>
-              <span>KlinIQ Engine</span>
-            </div>
-          </aside>
-        </section>
-
-        <section className="library-section" id="practice-tests">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">PRACTICE LIBRARY</p>
-              <h2>Choose your mock CBT</h2>
-            </div>
-            <span className="pill">{cbts.length} published tests</span>
-          </div>
-          <p className="section-description">
-            Mixed-course licensing exams. Fresh question order on every attempt. Your progress saves automatically on this device.
+        <section className="workspace-header">
+          <h1>Before the exam hall.</h1>
+          <p className="workspace-sub">
+            Timed 250-question nursing council mocks with full clinical rationales and automatic device sync.
           </p>
-          <Library cbts={cbts} available={available}/>
-        </section>
-
-        <section className="before-start">
-          <span className="info-icon" aria-hidden="true">i</span>
-          <div>
-            <h3>Exam tip</h3>
-            <p>
-              Treat each CBT like the real hall: 250 questions in 2 hours. You can flag tricky questions for review, switch between light and dark mode anytime, and review every missed question with full rationales after submitting.
-            </p>
+          <div className="workspace-meta-line">
+            <span>{cbts.length} full CBTs</span>
+            <span>·</span>
+            <span>{totalQuestions.toLocaleString()} questions</span>
+            <span>·</span>
+            <span>120 min · 70% pass</span>
+            <span>·</span>
+            <span>No account required</span>
           </div>
         </section>
+
+        <Library cbts={cbts} available={available}/>
       </main>
 
       <Credit feedback/>

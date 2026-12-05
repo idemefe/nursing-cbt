@@ -16,7 +16,7 @@ export default function ThemeToggle(){
     setDark(next);
     const value=next?'dark':'light';
     document.documentElement.dataset.theme=value;
-    try{localStorage.setItem('kliniq_theme',value);}catch{}
+    try{localStorage.setItem('prehall_theme',value);}catch{}
   }
 
   return (

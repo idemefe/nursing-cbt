@@ -1,22 +1,29 @@
 import type { Metadata,Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Inter,JetBrains_Mono } from 'next/font/google';
 import OfflineSupport from '@/components/OfflineSupport';
 import './globals.css';
 
-const jakarta=Plus_Jakarta_Sans({
+const inter=Inter({
   subsets:['latin'],
-  weight:['400','500','600','700','800'],
+  weight:['400','500','600','700'],
   variable:'--font-sans',
   display:'swap',
 });
 
+const jetbrainsMono=JetBrains_Mono({
+  subsets:['latin'],
+  weight:['400','500','600'],
+  variable:'--font-mono',
+  display:'swap',
+});
+
 export const metadata:Metadata={
-  title:'KlinIQ · Clinical & Nursing Licensing CBT',
-  description:'Master your nursing council exams with realistic 250-question timed CBTs, instant clinical rationales, and offline-ready mobile practice.',
+  title:'Prehall · Before the exam hall',
+  description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
   openGraph:{
-    title:'KlinIQ · Master Your Nursing Licensing Exams',
-    description:'Full 250-question timed mock CBTs, instant clinical rationales, and offline-ready mobile practice.',
-    siteName:'KlinIQ',
+    title:'Prehall · Before the exam hall',
+    description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
+    siteName:'Prehall',
     type:'website',
   },
   robots:{index:false,follow:false},
@@ -26,16 +33,16 @@ export const viewport:Viewport={
   width:'device-width',
   initialScale:1,
   themeColor:[
-    {media:'(prefers-color-scheme: light)',color:'#0f766e'},
-    {media:'(prefers-color-scheme: dark)',color:'#0b1120'},
+    {media:'(prefers-color-scheme: light)',color:'#ffffff'},
+    {media:'(prefers-color-scheme: dark)',color:'#09090b'},
   ],
 };
 
-const themeScript=`(function(){try{var t=localStorage.getItem('kliniq_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.theme='dark';}}catch(e){}})();`;
+const themeScript=`(function(){try{var t=localStorage.getItem('prehall_theme')||localStorage.getItem('kliniq_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.theme='dark';}}catch(e){}})();`;
 
 export default function RootLayout({children}:{children:React.ReactNode}){
   return (
-    <html lang="en-GB" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="en-GB" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{__html:themeScript}}/>
       </head>

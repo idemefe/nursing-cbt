@@ -56,22 +56,22 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
   async function shareScore(){
     if(!data)return;
     const status=data.passed?'PASSED':'Practicing';
-    const text=`I just scored ${data.percentage.toFixed(1)}% (${data.correct}/${data.total} — ${status}) on ${data.title} on KlinIQ! Test yourself: ${window.location.origin}`;
+    const text=`I scored ${data.percentage.toFixed(1)}% (${data.correct}/${data.total} — ${status}) on ${data.title} on Prehall. Try it: ${window.location.origin}`;
     try{
       if(navigator.share){
-        await navigator.share({title:`KlinIQ · ${data.title} Score`,text,url:window.location.origin});
+        await navigator.share({title:`Prehall · ${data.title} Score`,text,url:window.location.origin});
         return;
       }
       await navigator.clipboard.writeText(text);
-      setShareNote('Score copied — paste in WhatsApp!');
-      setTimeout(()=>setShareNote(''),3200);
+      setShareNote('Copied to clipboard');
+      setTimeout(()=>setShareNote(''),3000);
     }catch{
-      setShareNote('Ready to share your score!');
+      setShareNote('Ready to share');
       setTimeout(()=>setShareNote(''),2500);
     }
   }
 
-  const radius=72;
+  const radius=60;
   const circumference=2*Math.PI*radius;
   const dashOffset=data&&ringReady?circumference*(1-Math.min(100,Math.max(0,data.percentage))/100):circumference;
 
@@ -81,7 +81,7 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
         <div className="container header-inner">
           <Brand/>
           <div className="header-right">
-            <span className="header-note">Performance &amp; Clinical Review</span>
+            <span className="header-meta mono">Score report</span>
             <ThemeToggle/>
           </div>
         </div>
@@ -111,26 +111,26 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
           <>
             <section className="result-summary">
               <div>
-                <p className="eyebrow">KLINIQ SCORE REPORT</p>
-                <h1>{data.display_name?`${data.display_name}, here’s your result.`:'Here’s how you did.'}</h1>
-                <p>{data.title} · {data.submission_reason==='time_limit'?'Time limit reached':'Attempt completed'}</p>
+                <p className="eyebrow">SCORE REPORT</p>
+                <h1>{data.display_name?`${data.display_name}, here’s your result.`:'Here’s your result.'}</h1>
+                <p>{data.title} · {data.submission_reason==='time_limit'?'Time limit reached':'Submitted'}</p>
                 <div className="result-actions-row">
                   <span className={`result-outcome ${data.passed?'pass':'fail'}`}>
-                    {data.passed?'✓ Passed':'Keep pushing'} · Pass mark {data.pass_mark}%
+                    {data.passed?'Passed':'Not passed'} · {data.pass_mark}% mark
                   </span>
-                  <button type="button" className="button secondary" style={{minHeight:36,padding:'6px 14px',fontSize:13}} onClick={()=>void shareScore()}>
+                  <button type="button" className="button secondary" style={{minHeight:32,padding:'4px 12px',fontSize:12}} onClick={()=>void shareScore()}>
                     {shareNote||'Share score'}
                   </button>
                 </div>
               </div>
 
               <div className="score-ring-wrap" aria-label={`${data.correct} correct out of ${data.total}, ${data.percentage.toFixed(1)} percent`}>
-                <svg className="score-ring-svg" viewBox="0 0 168 168" aria-hidden="true">
-                  <circle className="score-ring-track" cx="84" cy="84" r={radius}/>
+                <svg className="score-ring-svg" viewBox="0 0 136 136" aria-hidden="true">
+                  <circle className="score-ring-track" cx="68" cy="68" r={radius}/>
                   <circle
                     className={`score-ring-fill ${data.passed?'pass':'fail'}`}
-                    cx="84"
-                    cy="84"
+                    cx="68"
+                    cy="68"
                     r={radius}
                     strokeDasharray={circumference}
                     strokeDashoffset={dashOffset}
@@ -138,26 +138,26 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                 </svg>
                 <div className="score-ring-center">
                   <strong>{data.percentage.toFixed(1)}<span>%</span></strong>
-                  <p>{data.correct} / {data.total}</p>
+                  <p>{data.correct}/{data.total}</p>
                 </div>
               </div>
             </section>
 
             <div className="result-metrics">
-              <div className="metric-correct"><strong>{data.correct}</strong><span>Correct</span></div>
-              <div className="metric-wrong"><strong>{data.wrong}</strong><span>Incorrect</span></div>
-              <div className="metric-skipped"><strong>{data.skipped}</strong><span>Skipped</span></div>
+              <div><strong>{data.correct}</strong><span>Correct</span></div>
+              <div><strong>{data.wrong}</strong><span>Incorrect</span></div>
+              <div><strong>{data.skipped}</strong><span>Skipped</span></div>
             </div>
 
             <section className="results-review" aria-busy={busy}>
               <div className="section-heading">
                 <div>
                   <p className="eyebrow">CLINICAL RATIONALES</p>
-                  <h2 ref={reviewHeading} tabIndex={-1}>Missed &amp; skipped review</h2>
+                  <h2 ref={reviewHeading} tabIndex={-1}>Missed &amp; skipped</h2>
                 </div>
-                <span className="pill">{data.review_total} to revisit</span>
+                <span className="pill">{data.review_total} to review</span>
               </div>
-              <p className="section-description">Review every incorrect or skipped question with its full clinical rationale.</p>
+              <p className="section-description">Only incorrect and skipped questions appear below.</p>
 
               {error&&(
                 <div className="notice error" role="alert">
@@ -168,14 +168,14 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               {busy&&<p role="status" className="review-loading">Loading review…</p>}
               {!busy&&data.review_total===0&&(
                 <div className="review-card">
-                  <h3>Perfect score — every question correct!</h3>
-                  <p style={{marginTop:8,color:'var(--muted)'}}>Outstanding clinical command. Your next CBT is ready whenever you are.</p>
+                  <h3>Every question correct.</h3>
+                  <p style={{marginTop:6,color:'var(--muted)',fontSize:13}}>Your next mock exam is ready in the library.</p>
                 </div>
               )}
               {!busy&&data.page===page&&data.questions.map(q=>(
                 <article className="review-card" key={q.id}>
                   <div className="review-card-heading">
-                    <span className="eyebrow">QUESTION {q.position}</span>
+                    <span className="eyebrow">Q{q.position}</span>
                     <span className={`review-label ${q.skipped?'skipped':'incorrect'}`}>
                       {q.skipped?'Skipped':'Incorrect'}
                     </span>
@@ -189,13 +189,13 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                       >
                         <span className="option-letter">{o.label}</span>
                         <span>{o.text}</span>
-                        <small>{o.id===q.correct_option?'✓ Correct':o.id===q.selected?'Your answer':''}</small>
+                        <small>{o.id===q.correct_option?'Correct':o.id===q.selected?'Yours':''}</small>
                       </div>
                     ))}
                   </div>
                   {q.skipped&&<p className="skipped-note">Your answer: skipped</p>}
                   <div className="explanation">
-                    <strong>Clinical rationale</strong>
+                    <strong>Rationale</strong>
                     <p>{q.explanation}</p>
                   </div>
                   <FeedbackLink attemptId={id} cbtName={data.title} itemId={q.id}/>
@@ -204,13 +204,13 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               {data.review_total>10&&(
                 <nav className="pagination" aria-label="Review pages">
                   <button className="button secondary" disabled={busy||page===1} onClick={()=>go(page-1)}>← Previous</button>
-                  <span>Page {page} of {Math.ceil(data.review_total/data.page_size)}</span>
+                  <span>Page {page} / {Math.ceil(data.review_total/data.page_size)}</span>
                   <button className="button secondary" disabled={busy||page*data.page_size>=data.review_total} onClick={()=>go(page+1)}>Next →</button>
                 </nav>
               )}
             </section>
 
-            <a className="button primary" href="/">Back to KlinIQ library →</a>
+            <a className="button primary" href="/">Back to Prehall →</a>
           </>
         )}
       </main>

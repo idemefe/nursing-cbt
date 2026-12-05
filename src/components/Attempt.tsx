@@ -36,7 +36,7 @@ export default function Attempt({id}:{id:string}){
   const firstRefresh=useRef(true);
 
   const storageKey=`cbt_attempt_${id}`;
-  const flagKey=`kliniq_flags_${id}`;
+  const flagKey=`prehall_flags_${id}`;
 
   useEffect(()=>{
     try{
