@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { body,handle } from '@/lib/server/http';
 import { requireAdmin } from '@/lib/server/security';
 import { saveCbt,deleteOrRestoreCbt } from '@/lib/server/admin-management';
@@ -5,6 +6,6 @@ import { cbtInput } from '@/lib/server/cbt-input';
 import { integer } from '@/lib/server/admin-query';
 import { requireValue } from '@/lib/server/errors';
 type Context={params:Promise<{id:string}>};
-export const PATCH=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,2000);return saveCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'),cbtInput(b));});
-export const DELETE=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,1000);return deleteOrRestoreCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'));});
-export const POST=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,1000);requireValue(b.action==='restore',400,'Unknown CBT action.');return deleteOrRestoreCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'),true);});
+export const PATCH=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,2000);const res=await saveCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'),cbtInput(b));revalidatePath('/');return res;});
+export const DELETE=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,1000);const res=await deleteOrRestoreCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'));revalidatePath('/');return res;});
+export const POST=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;const b=await body(req,1000);requireValue(b.action==='restore',400,'Unknown CBT action.');const res=await deleteOrRestoreCbt(integer(id,1,2147483647,'CBT ID'),integer(b.revision,1,2147483647,'revision'),true);revalidatePath('/');return res;});

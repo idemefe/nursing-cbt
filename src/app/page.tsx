@@ -5,7 +5,7 @@ import { listCbts } from '@/lib/server/attempts';
 import { databaseConfigured } from '@/lib/server/db';
 import type { CbtSummary } from '@/lib/types';
 
-export const dynamic='force-dynamic';
+export const revalidate=60;
 
 export default async function Home(){
   let available=false;

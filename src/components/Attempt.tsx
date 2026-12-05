@@ -239,7 +239,8 @@ export default function Attempt({id}:{id:string}){
     setIndex(next);
     setNavigatorOpen(false);
     persist();
-    requestAnimationFrame(()=>heading.current?.focus());
+    window.scrollTo(0,0);
+    requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
   },[persist]);
 
   // Desktop keyboard shortcuts: A-D to pick option, Left/Right arrows to move, F to flag
