@@ -1,0 +1,36 @@
+{
+  "name": "nursing-cbt",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "tsc tools/build/service-worker.ts --lib ES2022,WebWorker --target ES2022 --skipLibCheck --outDir public --ignoreConfig && next build --webpack",
+    "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "node --conditions=react-server --import tsx tests/run-all.ts",
+    "seed": "node --env-file=.env.local --import tsx tools/app/seed.ts",
+    "migrate": "node --env-file=.env.local --import tsx tools/app/migrate.ts",
+    "admin:password": "tsx tools/app/password.ts"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.11",
+    "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "dependencies": {
+    "next": "16.4.2",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

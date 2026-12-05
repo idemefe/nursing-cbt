@@ -1,0 +1,5 @@
+import { body,handle } from '@/lib/server/http';
+import { requireAdmin } from '@/lib/server/security';
+import { markVerified } from '@/lib/server/admin-bank';
+import { requireValue } from '@/lib/server/errors';
+export const POST=(req:Request)=>handle(async()=>{await requireAdmin(req);const b=await body(req,30000);requireValue(Array.isArray(b.ids)&&b.ids.length>0&&b.ids.length<=250&&new Set(b.ids).size===b.ids.length&&b.ids.every((id:unknown)=>typeof id==='string'&&/^[a-f0-9-]{36}$/i.test(id)),400,'Provide up to250distinct question IDs.');requireValue(b.reviewed===true&&typeof b.review_note==='string'&&b.review_note.trim().length>=5&&b.review_note.length<=1000,400,'Confirm review and record a brief review note.');requireValue(b.revisions&&typeof b.revisions==='object'&&b.ids.every((id:string)=>Number.isSafeInteger(b.revisions[id])&&b.revisions[id]>0),400,'Question revisions are required.');return markVerified(b.ids,b.review_note.trim(),b.distinct_objectives_confirmed===true,b.revisions);});

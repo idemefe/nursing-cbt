@@ -1,0 +1,3 @@
+import {FeedbackLinks} from './Feedback';
+export function Brand(){return <a className="brand" href="/" aria-label="Nursing Practice home"><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"/></svg></span><span>Nursing<span className="brand-light">Practice</span></span></a>;}
+export function Credit({feedback=false,attemptId,cbtName}:{feedback?:boolean;attemptId?:string;cbtName?:string}){return <footer className="credit">Built by <a href="https://x.com/eimkio" target="_blank" rel="noopener noreferrer">@eimkio on X</a>{feedback&&<FeedbackLinks attemptId={attemptId} cbtName={cbtName}/>}</footer>;}

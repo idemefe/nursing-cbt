@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.vercel/
+.env*
+!.env.example
+data/private/
+output/
+outputs/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+*.pem
+*.crt
+*.pdf
+*.docx
+.DS_Store
+public/service-worker.js

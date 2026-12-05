@@ -1,0 +1,12 @@
+data/private/
+tools/data/
+tests/
+docs/
+tools/app/
+.env*
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+__pycache__/
+*.pyc

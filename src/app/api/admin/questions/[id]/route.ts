@@ -1,0 +1,12 @@
+import { body,handle } from '@/lib/server/http';
+import { requireAdmin } from '@/lib/server/security';
+import { saveQuestion,deleteOrRestoreQuestion,moveQuestion } from '@/lib/server/admin-management';
+import { integer,uuid } from '@/lib/server/admin-query';
+import { requireValue } from '@/lib/server/errors';
+type Context={params:Promise<{id:string}>};
+export const PATCH=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;requireValue(uuid(id),400,'Invalid question ID.');const b=await body(req,30000);requireValue(b.question?.id===id,400,'Question IDs must match.');return saveQuestion(b.question,integer(b.revision,1,2147483647,'revision'),b.reviewed===true,typeof b.review_note==='string'?b.review_note:'',b.distinct_objectives_confirmed===true);});
+export const DELETE=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;requireValue(uuid(id),400,'Invalid question ID.');const b=await body(req,1000);return deleteOrRestoreQuestion(id,integer(b.revision,1,2147483647,'revision'));});
+export const POST=(req:Request,ctx:Context)=>handle(async()=>{await requireAdmin(req);const {id}=await ctx.params;requireValue(uuid(id),400,'Invalid question ID.');const b=await body(req,2000);const revision=integer(b.revision,1,2147483647,'revision');
+  if(b.action==='restore')return deleteOrRestoreQuestion(id,revision,true);
+  requireValue(b.action==='move',400,'Unknown question action.');const target=b.target===null?null:integer(b.target,1,2147483647,'destination');requireValue(b.swap_id===null||b.swap_id===undefined||uuid(b.swap_id),400,'Invalid swap question.');return moveQuestion(id,revision,target,b.swap_id||null);
+});
