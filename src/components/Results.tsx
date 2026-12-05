@@ -15,6 +15,7 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
   const [locked,setLocked]=useState(false);
   const [shareNote,setShareNote]=useState('');
   const [ringReady,setRingReady]=useState(false);
+  const [showAllCourses,setShowAllCourses]=useState(false);
   const reviewHeading=useRef<HTMLHeadingElement>(null);
 
   useEffect(()=>{window.scrollTo(0,0);},[id]);
@@ -148,6 +149,46 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               <div><strong>{data.wrong}</strong><span>Incorrect</span></div>
               <div><strong>{data.skipped}</strong><span>Skipped</span></div>
             </div>
+
+            {data.course_breakdown&&data.course_breakdown.length>0&&(
+              <section className="course-breakdown" aria-label="Performance by course">
+                <div className="section-heading">
+                  <div>
+                    <p className="eyebrow">COURSE BREAKDOWN</p>
+                    <h2>Focus areas</h2>
+                  </div>
+                  <span className="pill">Weakest first · {data.course_breakdown.length} courses</span>
+                </div>
+                <p className="section-description">Sorted from lowest to highest accuracy so you know which courses to revise next.</p>
+                <div className="course-list">
+                  {(showAllCourses?data.course_breakdown:data.course_breakdown.slice(0,6)).map(c=>{
+                    const tone=c.percentage>=data.pass_mark?'pass':c.percentage>=50?'warn':'danger';
+                    return (
+                      <div className="course-row" key={c.course}>
+                        <div className="course-row-top">
+                          <span className="course-row-name">{c.label}</span>
+                          <span className={`course-row-score mono ${tone}`}>
+                            {c.correct}/{c.total} · {c.percentage.toFixed(0)}%
+                          </span>
+                        </div>
+                        <div className="course-bar" aria-hidden="true">
+                          <div className={tone} style={{width:`${Math.max(2,Math.min(100,c.percentage))}%`}}/>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {data.course_breakdown.length>6&&(
+                  <button
+                    type="button"
+                    className="button secondary course-toggle"
+                    onClick={()=>setShowAllCourses(v=>!v)}
+                  >
+                    {showAllCourses?'Show top 6 focus areas':`Show all ${data.course_breakdown.length} courses`}
+                  </button>
+                )}
+              </section>
+            )}
 
             <section className="results-review" aria-busy={busy}>
               <div className="section-heading">

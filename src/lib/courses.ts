@@ -6,3 +6,29 @@ export function canonicalCourse(course:string):string {return course==='maternal
 export function mergeCourseCounts(counts:Record<string,number>):Record<string,number> {
  const merged:Record<string,number>={};for(const [course,n] of Object.entries(counts)){const key=canonicalCourse(course);merged[key]=(merged[key]||0)+Number(n);}return merged;
 }
+
+const COURSE_LABELS:Record<string,string>={
+  'anatomy-physiology':'Anatomy & Physiology',
+  'pharmacology':'Pharmacology',
+  'research-statistics':'Research & Statistics',
+  'medical-surgical':'Medical-Surgical',
+  'community-health':'Community Health',
+  'primary-health-care':'Primary Health Care',
+  'foundations':'Foundations of Nursing',
+  'nutrition-dietetics':'Nutrition & Dietetics',
+  'informatics':'Health Informatics',
+  'emergency-disaster':'Emergency & Disaster',
+  'quality-safety':'Quality & Patient Safety',
+  'management-teaching':'Management & Teaching',
+  'home-health':'Home Health',
+  'reproductive-health':'Reproductive Health',
+  'advanced-clinical':'Advanced Clinical',
+  'mental-health':'Mental Health',
+  'microbiology-infection':'Microbiology & Infection',
+  'health-economics':'Health Economics',
+};
+
+export function courseLabel(course:string):string {
+  const key=canonicalCourse(course);
+  return COURSE_LABELS[key]||key.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+}

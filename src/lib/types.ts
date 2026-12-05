@@ -21,10 +21,14 @@ export interface ReviewQuestion {
   id:string;position:number;text:string;options:{id:string;text:string;label:string}[];
   selected:string|null;correct_option:string;explanation:string;skipped:boolean;
 }
+export interface CourseScore {
+  course:string;label:string;correct:number;total:number;skipped:number;percentage:number;
+}
 export interface ResultsView {
   id:string;title:string;display_name:string|null;correct:number;total:number;percentage:number;
   passed:boolean;pass_mark:number;wrong:number;skipped:number;submitted_at:string;
-  submission_reason:string;page:number;page_size:number;review_total:number;questions:ReviewQuestion[];
+  submission_reason:string;page:number;page_size:number;review_total:number;
+  course_breakdown:CourseScore[];questions:ReviewQuestion[];
 }
 export interface AdminQuestion extends QuestionImport {revision:number;deleted_at:string|null;duplicate_candidates:{id:string;text:string}[];}
 export interface AdminCbt {id:number;title:string;duration_minutes:number|null;pass_mark:number;published:boolean;deleted_at:string|null;question_count:number;verified_count:number;duplicate_count:number;balance:{course:string;actual:number;minimum:number;maximum:number;balanced:boolean}[];can_publish:boolean;revision:number;}

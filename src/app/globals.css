@@ -1008,6 +1008,50 @@ textarea { resize: vertical; font-size: 14px; line-height: 1.55; }
 .result-metrics strong { font-family: var(--font-code); font-size: 22px; font-weight: 600; }
 .result-metrics span { font-size: 12px; color: var(--muted); }
 
+/* Course Breakdown on Results */
+.course-breakdown { margin-bottom: 36px; }
+.course-breakdown h2 { font-weight: 600; font-size: 20px; margin-top: 4px; }
+.course-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-card), var(--surface-ring);
+}
+.course-row {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.course-row:last-child { border-bottom: 0; }
+.course-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.course-row-name { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.course-row-score { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.course-row-score.pass { color: var(--pass); }
+.course-row-score.warn { color: var(--warn); }
+.course-row-score.danger { color: var(--danger); }
+.course-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+.course-bar > div {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s var(--ease-fluid);
+}
+.course-bar > div.pass { background: var(--pass); }
+.course-bar > div.warn { background: var(--warn); }
+.course-bar > div.danger { background: var(--danger); }
+.course-toggle { margin-top: 10px; font-size: 12px; min-height: 34px; }
+
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .results-review { margin-bottom: 32px; }
 .results-review h2 { font-weight: 600; font-size: 20px; margin-top: 4px; outline: none; }
