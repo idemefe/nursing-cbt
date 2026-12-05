@@ -25,10 +25,11 @@ export default async function Home(){
       <header className="site-header">
         <div className="container header-inner">
           <Brand/>
-          <div className="header-right">
-            <span className="header-meta mono">{cbts.length} exams · {totalQuestions.toLocaleString()} Qs</span>
+          <nav className="header-nav" aria-label="Primary navigation">
+            <a className="nav-link active" href="/" aria-current="page">Mock exams</a>
+            <a className="nav-link" href="/drill">Course drills</a>
             <ThemeToggle/>
-          </div>
+          </nav>
         </div>
       </header>
 

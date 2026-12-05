@@ -165,11 +165,22 @@ svg { display: block; }
   justify-content: space-between;
   gap: 12px;
 }
-.header-right {
+.header-right, .header-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
 }
+.nav-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: var(--radius-xs);
+  transition: background-color 0.14s var(--ease-fluid), color 0.14s var(--ease-fluid);
+}
+.nav-link:hover { color: var(--ink); background: var(--surface-hover); }
+.nav-link.active { color: var(--ink); background: var(--surface-muted); }
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1032,7 +1043,62 @@ textarea { resize: vertical; font-size: 14px; line-height: 1.55; }
   gap: 12px;
 }
 .course-row-name { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.course-row-right { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.course-drill-link {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.course-drill-link:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface-hover); }
 .course-row-score { font-size: 12px; font-weight: 500; white-space: nowrap; }
+
+/* Course Quick Drill Runner */
+.drill-wrap { max-width: 760px; margin: 0 auto; }
+.drill-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.drill-counter { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.drill-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.drill-progress > div {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.25s var(--ease-fluid);
+}
+.drill-option.drill-correct {
+  background: var(--pass-bg);
+  border-color: var(--pass-border);
+}
+.drill-option.drill-correct .option-letter {
+  background: var(--pass);
+  border-color: var(--pass);
+  color: #ffffff;
+}
+.drill-option.drill-correct .selection-indicator { color: var(--pass); }
+.drill-option.drill-wrong {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+.drill-option.drill-wrong .option-letter {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+.drill-option.drill-wrong .selection-indicator { color: var(--danger); }
 .course-row-score.pass { color: var(--pass); }
 .course-row-score.warn { color: var(--warn); }
 .course-row-score.danger { color: var(--danger); }

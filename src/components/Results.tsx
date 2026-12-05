@@ -167,8 +167,13 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                       <div className="course-row" key={c.course}>
                         <div className="course-row-top">
                           <span className="course-row-name">{c.label}</span>
-                          <span className={`course-row-score mono ${tone}`}>
-                            {c.correct}/{c.total} · {c.percentage.toFixed(0)}%
+                          <span className="course-row-right">
+                            <span className={`course-row-score mono ${tone}`}>
+                              {c.correct}/{c.total} · {c.percentage.toFixed(0)}%
+                            </span>
+                            <a className="course-drill-link" href={`/drill?course=${encodeURIComponent(c.course)}`}>
+                              Drill →
+                            </a>
                           </span>
                         </div>
                         <div className="course-bar" aria-hidden="true">
