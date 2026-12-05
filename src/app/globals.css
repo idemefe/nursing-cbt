@@ -623,6 +623,7 @@ textarea { resize: vertical; font-size: 14px; line-height: 1.55; }
 .muted { color: var(--muted); font-weight: 400; }
 .dialog-help { font-size: 12px !important; line-height: 1.6; margin-top: 10px; }
 .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+.install-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; color: var(--ink-soft); }
 .attempt-choice-actions { display: grid; gap: 8px; margin: 16px 0; }
 .error { color: var(--danger) !important; font-weight: 500; }
 

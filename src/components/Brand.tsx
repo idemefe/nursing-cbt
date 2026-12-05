@@ -1,4 +1,5 @@
 import { FeedbackLinks } from './Feedback';
+import InstallApp from './InstallApp';
 
 export function Brand(){
   return (
@@ -21,7 +22,10 @@ export function Credit({feedback=false,attemptId,cbtName}:{feedback?:boolean;att
         <span className="credit-copy">
           Prehall · Built by <a href="https://x.com/eimkio" target="_blank" rel="noopener noreferrer">@eimkio</a>
         </span>
-        {feedback&&<FeedbackLinks attemptId={attemptId} cbtName={cbtName}/>}
+        <span className="footer-links">
+          <InstallApp/>
+          {feedback&&<FeedbackLinks attemptId={attemptId} cbtName={cbtName}/>}
+        </span>
       </div>
     </footer>
   );

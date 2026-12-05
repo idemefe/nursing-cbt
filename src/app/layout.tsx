@@ -20,6 +20,19 @@ const jetbrainsMono=JetBrains_Mono({
 export const metadata:Metadata={
   title:'Prehall · Before the exam hall',
   description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
+  applicationName:'Prehall',
+  appleWebApp:{
+    capable:true,
+    statusBarStyle:'black-translucent',
+    title:'Prehall',
+  },
+  icons:{
+    icon:[
+      {url:'/icon-192.png',sizes:'192x192',type:'image/png'},
+      {url:'/icon-512.png',sizes:'512x512',type:'image/png'},
+    ],
+    apple:[{url:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}],
+  },
   openGraph:{
     title:'Prehall · Before the exam hall',
     description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
