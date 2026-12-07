@@ -2,7 +2,7 @@
 
 A fast, mobile-first Computer-Based Testing (CBT) web platform built for nursing council and healthcare licensing exam preparation. Powered by **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **plain CSS** (light & dark utility UI), and **Supabase PostgreSQL** with Row Level Security (RLS).
 
-**Live:** https://nursing-cbt-eight.vercel.app
+**Live:** https://prehall.vercel.app
 
 ## Features
 

@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Ping Prehall health endpoint
         run: |
-          URL="${{ vars.APP_URL || 'https://nursing-cbt-eight.vercel.app' }}/api/health"
+          URL="${{ vars.APP_URL || 'https://prehall.vercel.app' }}/api/health"
           echo "Pinging $URL"
           curl --fail --silent --show-error --max-time 30 "$URL"
           echo ""
