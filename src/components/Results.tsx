@@ -4,6 +4,7 @@ import { Brand,Credit } from './Brand';
 import { FeedbackLink } from './Feedback';
 import ThemeToggle from './ThemeToggle';
 import { rememberResult } from '@/lib/device-status';
+import { generateScoreCardBlob } from '@/lib/score-card';
 import type { ResultsView } from '@/lib/types';
 
 export default function Results({id,expiredAway=false}:{id:string;expiredAway?:boolean}){
@@ -54,18 +55,42 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
     });
   }
 
-  async function shareScore(){
+  async function shareScoreCard(){
+    if(!data)return;
+    setShareNote('Generating card…');
+    try{
+      const blob=await generateScoreCardBlob(data,window.location.host);
+      const slug=data.title.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+      const file=new File([blob],`prehall-${slug}-score.png`,{type:'image/png'});
+      const text=`I scored ${data.percentage.toFixed(1)}% (${data.correct}/${data.total}) on ${data.title} on Prehall. Try it: ${window.location.origin}`;
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({title:`Prehall · ${data.title}`,text,files:[file]});
+        setShareNote('');
+        return;
+      }
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download=`prehall-${slug}-score.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+      setShareNote('Score card saved!');
+      setTimeout(()=>setShareNote(''),3200);
+    }catch{
+      await copyScoreText();
+    }
+  }
+
+  async function copyScoreText(){
     if(!data)return;
     const status=data.passed?'PASSED':'Practicing';
     const text=`I scored ${data.percentage.toFixed(1)}% (${data.correct}/${data.total} — ${status}) on ${data.title} on Prehall. Try it: ${window.location.origin}`;
     try{
-      if(navigator.share){
-        await navigator.share({title:`Prehall · ${data.title} Score`,text,url:window.location.origin});
-        return;
-      }
       await navigator.clipboard.writeText(text);
-      setShareNote('Copied to clipboard');
-      setTimeout(()=>setShareNote(''),3000);
+      setShareNote('Copied text');
+      setTimeout(()=>setShareNote(''),2800);
     }catch{
       setShareNote('Ready to share');
       setTimeout(()=>setShareNote(''),2500);
@@ -119,8 +144,11 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                   <span className={`result-outcome ${data.passed?'pass':'fail'}`}>
                     {data.passed?'Passed':'Not passed'} · {data.pass_mark}% mark
                   </span>
-                  <button type="button" className="button secondary" style={{minHeight:32,padding:'4px 12px',fontSize:12}} onClick={()=>void shareScore()}>
-                    {shareNote||'Share score'}
+                  <button type="button" className="button primary" style={{minHeight:32,padding:'4px 12px',fontSize:12}} onClick={()=>void shareScoreCard()}>
+                    {shareNote||'Share score card'}
+                  </button>
+                  <button type="button" className="button secondary" style={{minHeight:32,padding:'4px 12px',fontSize:12}} onClick={()=>void copyScoreText()}>
+                    Copy text
                   </button>
                 </div>
               </div>

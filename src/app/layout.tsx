@@ -1,5 +1,6 @@
 import type { Metadata,Viewport } from 'next';
 import { Inter,JetBrains_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import OfflineSupport from '@/components/OfflineSupport';
 import './globals.css';
 
@@ -62,6 +63,7 @@ export default function RootLayout({children}:{children:React.ReactNode}){
       <body>
         <OfflineSupport/>
         {children}
+        <Analytics/>
       </body>
     </html>
   );
