@@ -20,6 +20,7 @@ export type Answers=Record<string,string|null>;
 export interface ReviewQuestion {
   id:string;position:number;text:string;options:{id:string;text:string;label:string}[];
   selected:string|null;correct_option:string;explanation:string;skipped:boolean;
+  course_label?:string;
 }
 export interface CourseScore {
   course:string;label:string;correct:number;total:number;skipped:number;percentage:number;

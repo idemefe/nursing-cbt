@@ -54,17 +54,38 @@ const QuestionGrid=memo(function QuestionGrid({
   answers,
   flagged,
   index,
+  filter,
   onSelect,
 }:{
   questions:AttemptView['questions'];
   answers:Answers;
   flagged:Record<string,boolean>;
   index:number;
+  filter:'all'|'unanswered'|'flagged';
   onSelect:(i:number)=>void;
 }){
+  const items=useMemo(()=>{
+    const out:{q:AttemptView['questions'][number];i:number}[]=[];
+    for(let i=0;i<questions.length;i++){
+      const q=questions[i];
+      if(filter==='unanswered'&&answers[q.id])continue;
+      if(filter==='flagged'&&!flagged[q.id])continue;
+      out.push({q,i});
+    }
+    return out;
+  },[questions,answers,flagged,filter]);
+
+  if(items.length===0){
+    return (
+      <p className="nav-empty">
+        {filter==='unanswered'?'All questions answered!':'No flagged questions yet.'}
+      </p>
+    );
+  }
+
   return (
     <div className="question-grid">
-      {questions.map((q,i)=>(
+      {items.map(({q,i})=>(
         <button
           type="button"
           key={q.id}
@@ -91,6 +112,7 @@ export default function Attempt({id}:{id:string}){
   const [error,setError]=useState('');
   const [conflict,setConflict]=useState(false);
   const [navigatorOpen,setNavigatorOpen]=useState(false);
+  const [navFilter,setNavFilter]=useState<'all'|'unanswered'|'flagged'>('all');
   const [storageError,setStorageError]=useState(false);
   const [saving,setSaving]=useState(false);
   const [submitting,setSubmitting]=useState(false);
@@ -367,6 +389,19 @@ export default function Attempt({id}:{id:string}){
   const answered=useMemo(()=>view?view.questions.filter(q=>answers[q.id]).length:0,[view,answers]);
   const flaggedCount=useMemo(()=>view?view.questions.filter(q=>flagged[q.id]).length:0,[view,flagged]);
 
+  const jumpNextUnanswered=useCallback(()=>{
+    const cur=viewRef.current;
+    if(!cur)return;
+    const len=cur.questions.length;
+    for(let offset=1;offset<=len;offset++){
+      const i=(indexRef.current+offset)%len;
+      if(!answersRef.current[cur.questions[i].id]){
+        go(i);
+        return;
+      }
+    }
+  },[go]);
+
   if(!view){
     return (
       <main className="loading-state">
@@ -501,6 +536,10 @@ export default function Attempt({id}:{id:string}){
           <p className="exam-hint">Shortcuts: A–D to answer · ← / → to navigate · F to flag for review</p>
         </section>
 
+        {navigatorOpen&&(
+          <div className="sidebar-backdrop" aria-hidden="true" onClick={()=>setNavigatorOpen(false)}/>
+        )}
+
         <aside className={`question-sidebar ${navigatorOpen?'open':''}`} aria-label="Question navigator">
           <div className="sidebar-heading">
             <h2>Question navigator</h2>
@@ -510,6 +549,40 @@ export default function Attempt({id}:{id:string}){
             <strong>{answered}</strong> of {view.questions.length} answered
             {flaggedCount>0&&<> · <strong>{flaggedCount}</strong> flagged</>}
           </p>
+          <div className="nav-filter-row" role="tablist" aria-label="Filter navigator">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navFilter==='all'}
+              className={navFilter==='all'?'active':''}
+              onClick={()=>setNavFilter('all')}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navFilter==='unanswered'}
+              className={navFilter==='unanswered'?'active':''}
+              onClick={()=>setNavFilter('unanswered')}
+            >
+              Left ({view.questions.length-answered})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={navFilter==='flagged'}
+              className={navFilter==='flagged'?'active':''}
+              onClick={()=>setNavFilter('flagged')}
+            >
+              Flagged ({flaggedCount})
+            </button>
+          </div>
+          {answered<view.questions.length&&(
+            <button type="button" className="nav-jump-btn" onClick={jumpNextUnanswered}>
+              Jump to next unanswered →
+            </button>
+          )}
           <div className="navigator-legend">
             <span><i className="legend-answered"/>Answered</span>
             <span><i className="legend-flagged"/>Flagged</span>
@@ -520,6 +593,7 @@ export default function Attempt({id}:{id:string}){
             answers={answers}
             flagged={flagged}
             index={index}
+            filter={navFilter}
             onSelect={go}
           />
           <button

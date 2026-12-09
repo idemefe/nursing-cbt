@@ -2,7 +2,9 @@ import type { DrillQuestion } from './server/drills';
 
 const STUDY_KEY='prehall_study_v1';
 const MISSED_KEY='prehall_missed_drills_v1';
+const BOOKMARKS_KEY='prehall_bookmarks_v1';
 const MAX_MISSED=100;
+const MAX_BOOKMARKS=150;
 
 export interface StudyState {
   examDate: string | null; // YYYY-MM-DD
@@ -12,6 +14,11 @@ export interface StudyState {
 
 export interface StoredMissedQuestion extends DrillQuestion {
   courseLabel?: string;
+}
+
+export interface SavedBookmark extends DrillQuestion {
+  courseLabel?: string;
+  savedAt: number;
 }
 
 function localDayKey(date=new Date()):string{
@@ -92,5 +99,31 @@ export function addMissedDrill(q:DrillQuestion,courseLabel?:string):StoredMissed
 export function removeMissedDrill(id:string):StoredMissedQuestion[]{
   const next=readMissedDrills().filter(item=>item.id!==id);
   try{localStorage.setItem(MISSED_KEY,JSON.stringify(next));}catch{}
+  return next;
+}
+
+export function readBookmarks():SavedBookmark[]{
+  try{
+    const raw=JSON.parse(localStorage.getItem(BOOKMARKS_KEY)||'[]');
+    if(!Array.isArray(raw))return [];
+    return raw.filter((q):q is SavedBookmark=>Boolean(q&&typeof q.id==='string'&&typeof q.text==='string'&&Array.isArray(q.options)));
+  }catch{
+    return [];
+  }
+}
+
+export function toggleBookmark(q:DrillQuestion,courseLabel?:string):{list:SavedBookmark[];saved:boolean}{
+  const existing=readBookmarks();
+  const has=existing.some(item=>item.id===q.id);
+  const next:SavedBookmark[]=has
+    ?existing.filter(item=>item.id!==q.id)
+    :[{...q,courseLabel,savedAt:Date.now()},...existing].slice(0,MAX_BOOKMARKS);
+  try{localStorage.setItem(BOOKMARKS_KEY,JSON.stringify(next));}catch{}
+  return {list:next,saved:!has};
+}
+
+export function removeBookmark(id:string):SavedBookmark[]{
+  const next=readBookmarks().filter(item=>item.id!==id);
+  try{localStorage.setItem(BOOKMARKS_KEY,JSON.stringify(next));}catch{}
   return next;
 }

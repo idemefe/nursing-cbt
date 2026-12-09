@@ -2,7 +2,17 @@
 import { useCallback,useEffect,useMemo,useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ArrowIcon from './ArrowIcon';
-import { addMissedDrill,readMissedDrills,recordStudyActivity,removeMissedDrill,type StoredMissedQuestion } from '@/lib/study-tracker';
+import {
+  addMissedDrill,
+  readBookmarks,
+  readMissedDrills,
+  recordStudyActivity,
+  removeBookmark,
+  removeMissedDrill,
+  toggleBookmark,
+  type SavedBookmark,
+  type StoredMissedQuestion,
+} from '@/lib/study-tracker';
 import type { DrillCourseSummary,DrillSession } from '@/lib/server/drills';
 import type { Letter } from '@/lib/types';
 
@@ -22,9 +32,12 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
   const [picks,setPicks]=useState<Record<string,Letter>>({});
   const [done,setDone]=useState(false);
   const [missedQueue,setMissedQueue]=useState<StoredMissedQuestion[]>([]);
+  const [bookmarks,setBookmarks]=useState<SavedBookmark[]>([]);
+  const [vaultOpen,setVaultOpen]=useState(false);
 
   useEffect(()=>{
     setMissedQueue(readMissedDrills());
+    setBookmarks(readBookmarks());
   },[]);
 
   useEffect(()=>{
@@ -86,6 +99,28 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
     setDone(false);
     window.scrollTo(0,0);
   }
+
+  function startBookmarkQuiz(){
+    const saved=readBookmarks();
+    if(!saved.length)return;
+    setSession({
+      course:'foundations',
+      label:'Saved Study Vault',
+      total:saved.length,
+      questions:saved,
+    });
+    setIndex(0);
+    setPicks({});
+    setDone(false);
+    window.scrollTo(0,0);
+  }
+
+  const bookmarkedIds=useMemo(()=>new Set(bookmarks.map(b=>b.id)),[bookmarks]);
+
+  const handleToggleBookmark=useCallback((q:DrillSession['questions'][number],label?:string)=>{
+    const res=toggleBookmark(q,label);
+    setBookmarks(res.list);
+  },[]);
 
   const nextQuestion=useCallback(()=>{
     if(!session)return;
@@ -182,7 +217,17 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
                 <article className="review-card" key={q.id}>
                   <div className="review-card-heading">
                     <span className="eyebrow">MISSED {i+1}</span>
-                    <span className="review-label incorrect">Incorrect</span>
+                    <div className="question-meta-actions">
+                      <button
+                        type="button"
+                        className={`flag-button ${bookmarkedIds.has(q.id)?'flagged':''}`}
+                        onClick={()=>handleToggleBookmark(q,session.label)}
+                        aria-pressed={bookmarkedIds.has(q.id)}
+                      >
+                        <span aria-hidden="true">{bookmarkedIds.has(q.id)?'★':'☆'}</span> {bookmarkedIds.has(q.id)?'Saved':'Save'}
+                      </button>
+                      <span className="review-label incorrect">Incorrect</span>
+                    </div>
                   </div>
                   <h3>{q.text}</h3>
                   <div className="review-options">
@@ -231,9 +276,19 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
               {answeredSoFar>0&&` · ${correctSoFar}/${answeredSoFar} correct`}
             </p>
           </div>
-          <button type="button" className="button secondary" style={{minHeight:32,padding:'4px 10px',fontSize:12}} onClick={()=>setSession(null)}>
-            Exit drill
-          </button>
+          <div className="question-meta-actions">
+            <button
+              type="button"
+              className={`flag-button ${bookmarkedIds.has(current.id)?'flagged':''}`}
+              onClick={()=>handleToggleBookmark(current,session.label)}
+              aria-pressed={bookmarkedIds.has(current.id)}
+            >
+              <span aria-hidden="true">{bookmarkedIds.has(current.id)?'★':'☆'}</span> {bookmarkedIds.has(current.id)?'Saved':'Save'}
+            </button>
+            <button type="button" className="button secondary" style={{minHeight:32,padding:'4px 10px',fontSize:12}} onClick={()=>setSession(null)}>
+              Exit drill
+            </button>
+          </div>
         </div>
 
         <div className="drill-progress" aria-hidden="true">
@@ -325,6 +380,56 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
               </button>
             </div>
           </div>
+        </section>
+      )}
+
+      {bookmarks.length>0&&!activeCourseObj&&(
+        <section className="up-next-card" aria-label="Saved study vault">
+          <div className="up-next-top">
+            <span className="up-next-tag">
+              <span className="status-dot completed"/>
+              Study vault · Bookmarked on this device
+            </span>
+            <span className="pill">{bookmarks.length} saved</span>
+          </div>
+          <div className="up-next-body">
+            <div className="up-next-info">
+              <h2>Saved questions</h2>
+              <p>Your personal high-yield rationales from drills and mock exams, ready to skim or re-quiz anytime.</p>
+            </div>
+            <div className="up-next-actions">
+              <button type="button" className="button primary" onClick={startBookmarkQuiz}>
+                Quiz saved <ArrowIcon/>
+              </button>
+              <button type="button" className="button secondary" onClick={()=>setVaultOpen(v=>!v)}>
+                {vaultOpen?'Hide list':'Read rationales'}
+              </button>
+            </div>
+          </div>
+          {vaultOpen&&(
+            <div className="vault-list">
+              {bookmarks.map(item=>{
+                const rightOpt=item.options.find(o=>o.label===item.correct_label);
+                return (
+                  <article className="vault-item" key={item.id}>
+                    <div className="review-card-heading">
+                      <span className="eyebrow">{item.courseLabel||'Saved'}</span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={()=>setBookmarks(removeBookmark(item.id))}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <h3>{item.text}</h3>
+                    {rightOpt&&<p className="vault-answer"><strong>{rightOpt.label}.</strong> {rightOpt.text}</p>}
+                    <p className="vault-rationale">{item.explanation}</p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 

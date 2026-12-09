@@ -1,15 +1,19 @@
 'use client';
-import { useEffect,useRef,useState } from 'react';
+import Link from 'next/link';
+import { useEffect,useMemo,useRef,useState } from 'react';
 import { Brand,Credit } from './Brand';
 import { FeedbackLink } from './Feedback';
 import ThemeToggle from './ThemeToggle';
 import { rememberResult } from '@/lib/device-status';
 import { generateScoreCardBlob } from '@/lib/score-card';
-import type { ResultsView } from '@/lib/types';
+import { readBookmarks,toggleBookmark,type SavedBookmark } from '@/lib/study-tracker';
+import type { Letter,ResultsView,ReviewQuestion } from '@/lib/types';
 
 export default function Results({id,expiredAway=false}:{id:string;expiredAway?:boolean}){
   const [data,setData]=useState<ResultsView|null>(null);
   const [page,setPage]=useState(1);
+  const [filterKind,setFilterKind]=useState<'all'|'incorrect'|'skipped'>('all');
+  const [filterCourse,setFilterCourse]=useState('');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [retry,setRetry]=useState(0);
@@ -17,16 +21,37 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
   const [shareNote,setShareNote]=useState('');
   const [ringReady,setRingReady]=useState(false);
   const [showAllCourses,setShowAllCourses]=useState(false);
+  const [bookmarks,setBookmarks]=useState<SavedBookmark[]>([]);
   const reviewHeading=useRef<HTMLHeadingElement>(null);
 
-  useEffect(()=>{window.scrollTo(0,0);},[id]);
+  useEffect(()=>{
+    window.scrollTo(0,0);
+    setBookmarks(readBookmarks());
+  },[id]);
+
+  const bookmarkedIds=useMemo(()=>new Set(bookmarks.map(b=>b.id)),[bookmarks]);
+
+  function handleBookmark(q:ReviewQuestion){
+    const correctOpt=q.options.find(o=>o.id===q.correct_option);
+    const res=toggleBookmark({
+      id:q.id,
+      text:q.text,
+      options:q.options.map(o=>({label:o.label as Letter,text:o.text})),
+      correct_label:(correctOpt?.label||'A') as Letter,
+      explanation:q.explanation,
+    },q.course_label||data?.title);
+    setBookmarks(res.list);
+  }
 
   useEffect(()=>{
     let active=true;
     const controller=new AbortController();
     setBusy(true);
     setError('');
-    void fetch(`/api/attempts/${id}/results?page=${page}`,{cache:'no-store',signal:controller.signal})
+    const qs=new URLSearchParams({page:String(page)});
+    if(filterKind!=='all')qs.set('filter',filterKind);
+    if(filterCourse)qs.set('course',filterCourse);
+    void fetch(`/api/attempts/${id}/results?${qs.toString()}`,{cache:'no-store',signal:controller.signal})
       .then(async response=>{
         const next=await response.json();
         if(!response.ok){
@@ -45,7 +70,7 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
       })
       .finally(()=>{if(active)setBusy(false);});
     return()=>{active=false;controller.abort();};
-  },[id,page,retry]);
+  },[id,page,filterKind,filterCourse,retry]);
 
   function go(next:number){
     setPage(next);
@@ -124,7 +149,7 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               <>
                 <p role="alert" className="error">{error}</p>
                 {locked?(
-                  <a className="button primary" href={`/attempt/${id}`}>Return to your test</a>
+                  <Link className="button primary" href={`/attempt/${id}`}>Return to your test</Link>
                 ):(
                   <button className="button primary" onClick={()=>setRetry(v=>v+1)}>Try again</button>
                 )}
@@ -185,7 +210,9 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                     <p className="eyebrow">COURSE BREAKDOWN</p>
                     <h2>Focus areas</h2>
                   </div>
-                  <span className="pill">Weakest first · {data.course_breakdown.length} courses</span>
+                  <Link className="button primary" style={{minHeight:32,padding:'4px 12px',fontSize:12}} href={`/drill?course=${encodeURIComponent(data.course_breakdown[0].course)}`}>
+                    Drill weakest ({data.course_breakdown[0].percentage.toFixed(0)}%) →
+                  </Link>
                 </div>
                 <p className="section-description">Sorted from lowest to highest accuracy so you know which courses to revise next.</p>
                 <div className="course-list">
@@ -199,9 +226,9 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                             <span className={`course-row-score mono ${tone}`}>
                               {c.correct}/{c.total} · {c.percentage.toFixed(0)}%
                             </span>
-                            <a className="course-drill-link" href={`/drill?course=${encodeURIComponent(c.course)}`}>
+                            <Link className="course-drill-link" href={`/drill?course=${encodeURIComponent(c.course)}`}>
                               Drill →
-                            </a>
+                            </Link>
                           </span>
                         </div>
                         <div className="course-bar" aria-hidden="true">
@@ -231,7 +258,56 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
                 </div>
                 <span className="pill">{data.review_total} to review</span>
               </div>
-              <p className="section-description">Only incorrect and skipped questions appear below.</p>
+              <p className="section-description">Only incorrect and skipped questions appear below. Filter by status or course to revise faster.</p>
+
+              {(data.wrong+data.skipped)>0&&(
+                <div className="review-filters">
+                  <div className="segmented" role="tablist" aria-label="Filter missed questions">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={filterKind==='all'}
+                      className={filterKind==='all'?'active':''}
+                      onClick={()=>{setFilterKind('all');setPage(1);}}
+                    >
+                      All ({data.wrong+data.skipped})
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={filterKind==='incorrect'}
+                      className={filterKind==='incorrect'?'active':''}
+                      onClick={()=>{setFilterKind('incorrect');setPage(1);}}
+                    >
+                      Incorrect ({data.wrong})
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={filterKind==='skipped'}
+                      className={filterKind==='skipped'?'active':''}
+                      onClick={()=>{setFilterKind('skipped');setPage(1);}}
+                    >
+                      Skipped ({data.skipped})
+                    </button>
+                  </div>
+                  {data.course_breakdown&&data.course_breakdown.length>1&&(
+                    <select
+                      className="review-course-select"
+                      aria-label="Filter by course"
+                      value={filterCourse}
+                      onChange={e=>{setFilterCourse(e.target.value);setPage(1);}}
+                    >
+                      <option value="">All courses</option>
+                      {data.course_breakdown.filter(c=>c.correct<c.total).map(c=>(
+                        <option key={c.course} value={c.course}>
+                          {c.label} ({c.total-c.correct} missed)
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
 
               {error&&(
                 <div className="notice error" role="alert">
@@ -242,17 +318,31 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               {busy&&<p role="status" className="review-loading">Loading review…</p>}
               {!busy&&data.review_total===0&&(
                 <div className="review-card">
-                  <h3>Every question correct.</h3>
-                  <p style={{marginTop:6,color:'var(--muted)',fontSize:13}}>Your next mock exam is ready in the library.</p>
+                  <h3>{filterKind==='all'&&!filterCourse?'Every question correct.':'No questions match this filter.'}</h3>
+                  <p style={{marginTop:6,color:'var(--muted)',fontSize:13}}>
+                    {filterKind==='all'&&!filterCourse
+                      ?'Your next mock exam is ready in the library.'
+                      :'Try switching back to All or choosing another course.'}
+                  </p>
                 </div>
               )}
               {!busy&&data.page===page&&data.questions.map(q=>(
                 <article className="review-card" key={q.id}>
                   <div className="review-card-heading">
-                    <span className="eyebrow">Q{q.position}</span>
-                    <span className={`review-label ${q.skipped?'skipped':'incorrect'}`}>
-                      {q.skipped?'Skipped':'Incorrect'}
-                    </span>
+                    <span className="eyebrow">Q{q.position}{q.course_label?` · ${q.course_label}`:''}</span>
+                    <div className="question-meta-actions">
+                      <button
+                        type="button"
+                        className={`flag-button ${bookmarkedIds.has(q.id)?'flagged':''}`}
+                        onClick={()=>handleBookmark(q)}
+                        aria-pressed={bookmarkedIds.has(q.id)}
+                      >
+                        <span aria-hidden="true">{bookmarkedIds.has(q.id)?'★':'☆'}</span> {bookmarkedIds.has(q.id)?'Saved':'Save'}
+                      </button>
+                      <span className={`review-label ${q.skipped?'skipped':'incorrect'}`}>
+                        {q.skipped?'Skipped':'Incorrect'}
+                      </span>
+                    </div>
                   </div>
                   <h3>{q.text}</h3>
                   <div className="review-options">
@@ -284,7 +374,7 @@ export default function Results({id,expiredAway=false}:{id:string;expiredAway?:b
               )}
             </section>
 
-            <a className="button primary" href="/">Back to Prehall →</a>
+            <Link className="button primary" href="/">Back to Prehall →</Link>
           </>
         )}
       </main>
