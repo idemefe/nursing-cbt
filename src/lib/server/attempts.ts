@@ -21,12 +21,14 @@ export async function startAttempt(owner:string,cbtId:number,startKey:string,nam
     const qs=(await db.query(`select * from private.questions where cbt_id=$1 and deleted_at is null and review_status in ('verified','ai_generated') order by id`,[cbtId])).rows;
     requireValue(qs.length===250,409,'This test is being updated. Please choose another.');
     const now=(await db.query('select clock_timestamp() as now')).rows[0].now as Date;const deadline=cbt.duration_minutes?new Date(now.getTime()+cbt.duration_minutes*60000):null;const id=randomUUID();
-    await db.query(`insert into private.attempts(id,visitor_hash,start_key,cbt_id,title,display_name,started_at,deadline_at,pass_mark) values($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[id,owner,startKey,cbtId,cbt.title,name||null,now,deadline,cbt.pass_mark]);
+    const inserted=(await db.query(`insert into private.attempts(id,visitor_hash,start_key,cbt_id,title,display_name,started_at,deadline_at,pass_mark) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning revision`,[id,owner,startKey,cbtId,cbt.title,name||null,now,deadline,cbt.pass_mark])).rows[0];
     // One bulk insert keeps setup affordable over the Supabase pooler.
     const targets=balancedPositions(qs.length);
     const rows=shuffle(qs).map((q,position)=>({id:randomUUID(),attempt_id:id,question_id:q.id,position,text:q.text,options:q.options,correct_answer:q.correct_answer,explanation:q.explanation,option_order:optionTokens(q.options,q.correct_answer,targets[position])}));
     await db.query(`insert into private.attempt_items(id,attempt_id,question_id,position,text,options,correct_answer,explanation,option_order) select id,attempt_id,question_id,position,text,options,correct_answer,explanation,option_order from jsonb_to_recordset($1::jsonb) as x(id uuid,attempt_id uuid,question_id uuid,position int,text text,options jsonb,correct_answer text,explanation text,option_order jsonb)`,[JSON.stringify(rows)]);
-    return {id};
+    const attemptRow:AttemptRow={id,title:cbt.title,status:'in_progress',started_at:now,deadline_at:deadline,revision:Number(inserted?.revision??1),pass_mark:cbt.pass_mark,submission_reason:''};
+    const itemRows:ItemRow[]=rows.map(r=>({...r,selected_token:null}));
+    return {id,view:publicView(attemptRow,itemRows,now)};
   });
 }
 async function finish(db:PoolClient,a:AttemptRow,items:ItemRow[],reason:string,now:Date) {

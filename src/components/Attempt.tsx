@@ -1,5 +1,6 @@
 'use client';
-import { useCallback,useEffect,useRef,useState } from 'react';
+import Link from 'next/link';
+import { memo,useCallback,useEffect,useMemo,useRef,useState } from 'react';
 import { Brand } from './Brand';
 import Results from './Results';
 import ThemeToggle from './ThemeToggle';
@@ -9,13 +10,83 @@ import { mergeAttemptState } from '@/lib/attempt-state';
 import { recordStudyActivity } from '@/lib/study-tracker';
 
 type Stored={view:AttemptView;answers:Answers;pending:Answers;index:number;savedAt:number;remainingMs:number|null};
+type StoredState={revision?:number;answers:Answers;pending:Answers;index:number;savedAt:number;remainingMs:number|null};
+type TimerAnchor={remaining:number;at:number}|null;
+
+const ExamTimer=memo(function ExamTimer({anchor,onExpire}:{anchor:TimerAnchor;onExpire:()=>void}){
+  const [remaining,setRemaining]=useState<number|null>(()=>(
+    anchor?Math.max(0,Math.ceil((anchor.remaining-(performance.now()-anchor.at))/1000)):null
+  ));
+  const fired=useRef(false);
+
+  useEffect(()=>{
+    if(!anchor){setRemaining(null);fired.current=false;return;}
+    const calc=()=>Math.max(0,Math.ceil((anchor.remaining-(performance.now()-anchor.at))/1000));
+    const initial=calc();
+    setRemaining(initial);
+    fired.current=initial===0;
+    if(initial===0){onExpire();return;}
+    const clock=setInterval(()=>{
+      const left=calc();
+      setRemaining(left);
+      if(left===0&&!fired.current){
+        fired.current=true;
+        onExpire();
+      }
+    },1000);
+    return()=>clearInterval(clock);
+  },[anchor,onExpire]);
+
+  const time=remaining===null
+    ?'Untimed'
+    :`${Math.floor(remaining/3600)>0?`${Math.floor(remaining/3600)}:`:''}${String(Math.floor(remaining/60)%60).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
+  const timerTone=remaining!==null&&remaining<300?'timer-low':remaining!==null&&remaining<900?'timer-warn':'';
+
+  return (
+    <div className={`timer ${timerTone}`} aria-label={`Time remaining ${time}`}>
+      <span aria-hidden="true">◷</span>{time}
+    </div>
+  );
+});
+
+const QuestionGrid=memo(function QuestionGrid({
+  questions,
+  answers,
+  flagged,
+  index,
+  onSelect,
+}:{
+  questions:AttemptView['questions'];
+  answers:Answers;
+  flagged:Record<string,boolean>;
+  index:number;
+  onSelect:(i:number)=>void;
+}){
+  return (
+    <div className="question-grid">
+      {questions.map((q,i)=>(
+        <button
+          type="button"
+          key={q.id}
+          aria-label={`Question ${i+1}, ${answers[q.id]?'answered':'unanswered'}${flagged[q.id]?', flagged':''}`}
+          aria-current={index===i?'step':undefined}
+          className={`${answers[q.id]?'answered':''} ${flagged[q.id]?'flagged':''} ${index===i?'current':''}`}
+          onClick={()=>onSelect(i)}
+        >
+          {i+1}
+        </button>
+      ))}
+    </div>
+  );
+});
 
 export default function Attempt({id}:{id:string}){
   const [view,setView]=useState<AttemptView|null>(null);
   const [answers,setAnswers]=useState<Answers>({});
   const [flagged,setFlagged]=useState<Record<string,boolean>>({});
   const [index,setIndex]=useState(0);
-  const [remaining,setRemaining]=useState<number|null>(null);
+  const [timerAnchor,setTimerAnchor]=useState<TimerAnchor>(null);
+  const [expired,setExpired]=useState(false);
   const [message,setMessage]=useState('Loading your attempt…');
   const [error,setError]=useState('');
   const [conflict,setConflict]=useState(false);
@@ -31,12 +102,15 @@ export default function Attempt({id}:{id:string}){
   const indexRef=useRef(0);
   const busy=useRef(false);
   const blocked=useRef(false);
-  const anchor=useRef<{remaining:number;at:number}|null>(null);
+  const anchor=useRef<TimerAnchor>(null);
+  const viewPersisted=useRef(false);
   const submitDialog=useRef<HTMLDialogElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const firstRefresh=useRef(true);
 
-  const storageKey=`cbt_attempt_${id}`;
+  const legacyKey=`cbt_attempt_${id}`;
+  const viewKey=`cbt_attempt_view_${id}`;
+  const stateKey=`cbt_attempt_state_${id}`;
   const flagKey=`prehall_flags_${id}`;
 
   useEffect(()=>{
@@ -56,45 +130,56 @@ export default function Attempt({id}:{id:string}){
     });
   },[flagKey]);
 
-  const persist=useCallback(()=>{
+  const persist=useCallback((includeView=false)=>{
     if(!viewRef.current)return;
-    try{rememberAttempt(localStorage,viewRef.current,anchor.current?Math.max(0,anchor.current.remaining-(performance.now()-anchor.current.at)):null);}catch{}
+    const remainingMs=anchor.current?Math.max(0,anchor.current.remaining-(performance.now()-anchor.current.at)):null;
+    try{rememberAttempt(localStorage,viewRef.current,remainingMs);}catch{}
     try{
-      localStorage.setItem(storageKey,JSON.stringify({
-        view:viewRef.current,
+      if(includeView||!viewPersisted.current){
+        localStorage.setItem(viewKey,JSON.stringify(viewRef.current));
+        viewPersisted.current=true;
+      }
+      localStorage.setItem(stateKey,JSON.stringify({
+        revision:viewRef.current.revision,
         answers:answersRef.current,
         pending:pending.current,
         index:indexRef.current,
         savedAt:Date.now(),
-        remainingMs:anchor.current?Math.max(0,anchor.current.remaining-(performance.now()-anchor.current.at)):null,
-      } satisfies Stored));
+        remainingMs,
+      } satisfies StoredState));
     }catch{
       setStorageError(true);
     }
-  },[storageKey]);
+  },[viewKey,stateKey]);
 
   const install=useCallback((next:AttemptView)=>{
     viewRef.current=next;
     setView(next);
-    try{rememberAttempt(localStorage,next,next.deadline_at?Math.max(0,new Date(next.deadline_at).getTime()-new Date(next.server_now).getTime()):null);}catch{}
-    if(next.deadline_at){
-      anchor.current={remaining:Math.max(0,new Date(next.deadline_at).getTime()-new Date(next.server_now).getTime()),at:performance.now()};
-      setRemaining(Math.ceil(anchor.current.remaining/1000));
+    const remainingMs=next.deadline_at?Math.max(0,new Date(next.deadline_at).getTime()-new Date(next.server_now).getTime()):null;
+    try{rememberAttempt(localStorage,next,remainingMs);}catch{}
+    if(remainingMs!==null){
+      const nextAnchor={remaining:remainingMs,at:performance.now()};
+      anchor.current=nextAnchor;
+      setTimerAnchor(nextAnchor);
+      setExpired(remainingMs===0);
     }else{
       anchor.current=null;
-      setRemaining(null);
+      setTimerAnchor(null);
+      setExpired(false);
     }
     if(next.status==='submitted'){
       pending.current={};
       setMessage('Attempt submitted');
       try{
-        localStorage.removeItem(storageKey);
+        localStorage.removeItem(legacyKey);
+        localStorage.removeItem(viewKey);
+        localStorage.removeItem(stateKey);
         localStorage.removeItem(flagKey);
         const active=JSON.parse(localStorage.getItem('cbt_active')||'null');
         if(active?.id===id)localStorage.removeItem('cbt_active');
       }catch{}
     }
-  },[id,storageKey,flagKey]);
+  },[id,legacyKey,viewKey,stateKey,flagKey]);
 
   const refresh=useCallback(async(discardPending=false)=>{
     if(busy.current)return;
@@ -132,7 +217,7 @@ export default function Attempt({id}:{id:string}){
       install(next);
       if(next.status==='in_progress'){
         setMessage(Object.keys(pending.current).length?'Saved on this device · waiting to sync':'All answers saved');
-        persist();
+        persist(true);
       }
     }catch(e){
       setError(e instanceof Error?e.message:'Unable to reconnect.');
@@ -178,26 +263,44 @@ export default function Attempt({id}:{id:string}){
   },[id,install,persist,refresh]);
 
   useEffect(()=>{
+    let freshSeed=false;
     try{
-      const local=JSON.parse(localStorage.getItem(storageKey)||'null') as Stored|null;
-      if(local?.view?.id===id&&local.view.status==='in_progress'&&Array.isArray(local.view.questions)){
-        viewRef.current=local.view;
-        answersRef.current=local.answers||{};
-        pending.current=local.pending||{};
-        indexRef.current=Math.max(0,Math.min(local.index||0,249));
-        setView(local.view);
+      const savedView=JSON.parse(localStorage.getItem(viewKey)||'null') as AttemptView|null;
+      const savedState=JSON.parse(localStorage.getItem(stateKey)||'null') as StoredState|null;
+      let loadedView:AttemptView|null=null;
+      let loadedState:StoredState|null=null;
+      if(savedView?.id===id&&savedView.status==='in_progress'&&Array.isArray(savedView.questions)){
+        loadedView=savedState?.revision!==undefined?{...savedView,revision:savedState.revision}:savedView;
+        loadedState=savedState;
+        viewPersisted.current=true;
+      }else{
+        const local=JSON.parse(localStorage.getItem(legacyKey)||'null') as Stored|null;
+        if(local?.view?.id===id&&local.view.status==='in_progress'&&Array.isArray(local.view.questions)){
+          loadedView=local.view;
+          loadedState={revision:local.view.revision,answers:local.answers||{},pending:local.pending||{},index:local.index||0,savedAt:local.savedAt,remainingMs:local.remainingMs};
+        }
+      }
+      if(loadedView){
+        viewRef.current=loadedView;
+        answersRef.current=loadedState?.answers||{};
+        pending.current=loadedState?.pending||{};
+        indexRef.current=Math.max(0,Math.min(loadedState?.index||0,249));
+        setView(loadedView);
         setAnswers(answersRef.current);
         setIndex(indexRef.current);
-        setMessage('Saved on this device · reconnecting…');
-        if(local.view.deadline_at){
-          anchor.current={
-            remaining:Math.max(0,(local.remainingMs??new Date(local.view.deadline_at).getTime()-new Date(local.view.server_now).getTime())-Math.max(0,Date.now()-local.savedAt)),
-            at:performance.now(),
-          };
+        freshSeed=Boolean(loadedState?.savedAt&&Date.now()-loadedState.savedAt<5000);
+        setMessage(freshSeed?'All answers saved':'Saved on this device · reconnecting…');
+        if(loadedView.deadline_at){
+          const baseRem=loadedState?.remainingMs??new Date(loadedView.deadline_at).getTime()-new Date(loadedView.server_now).getTime();
+          const elapsed=loadedState?.savedAt?Math.max(0,Date.now()-loadedState.savedAt):0;
+          const nextAnchor={remaining:Math.max(0,baseRem-elapsed),at:performance.now()};
+          anchor.current=nextAnchor;
+          setTimerAnchor(nextAnchor);
+          setExpired(nextAnchor.remaining===0);
         }
       }
     }catch{}
-    void refresh();
+    if(!freshSeed)void refresh();
     const reconnect=()=>void sync();
     const interval=setInterval(()=>void sync(),15000);
     window.addEventListener('online',reconnect);
@@ -208,17 +311,11 @@ export default function Attempt({id}:{id:string}){
       window.removeEventListener('online',reconnect);
       window.removeEventListener('beforeunload',unload);
     };
-  },[id,refresh,storageKey,sync,persist]);
+  },[id,refresh,legacyKey,viewKey,stateKey,sync,persist]);
 
-  useEffect(()=>{
-    const clock=setInterval(()=>{
-      const a=anchor.current;
-      if(!a)return;
-      const left=Math.max(0,Math.ceil((a.remaining-(performance.now()-a.at))/1000));
-      setRemaining(left);
-      if(left===0)void sync('submit');
-    },1000);
-    return()=>clearInterval(clock);
+  const handleExpire=useCallback(()=>{
+    setExpired(true);
+    void sync('submit');
   },[sync]);
 
   useEffect(()=>{
@@ -258,14 +355,17 @@ export default function Attempt({id}:{id:string}){
       if(k==='arrowright'&&indexRef.current<view.questions.length-1){e.preventDefault();go(indexRef.current+1);}
       else if(k==='arrowleft'&&indexRef.current>0){e.preventDefault();go(indexRef.current-1);}
       else if(k==='f'){e.preventDefault();toggleFlag(cur.id);}
-      else if(['a','b','c','d'].includes(k)&&remaining!==0&&!submitting&&!conflict){
+      else if(['a','b','c','d'].includes(k)&&!expired&&!submitting&&!conflict){
         const idx='abcd'.indexOf(k);
         if(cur.options[idx]){e.preventDefault();choose(cur.id,cur.options[idx].id);}
       }
     };
     window.addEventListener('keydown',onKey);
     return()=>window.removeEventListener('keydown',onKey);
-  },[view,remaining,submitting,conflict,go,choose,toggleFlag]);
+  },[view,expired,submitting,conflict,go,choose,toggleFlag]);
+
+  const answered=useMemo(()=>view?view.questions.filter(q=>answers[q.id]).length:0,[view,answers]);
+  const flaggedCount=useMemo(()=>view?view.questions.filter(q=>flagged[q.id]).length:0,[view,flagged]);
 
   if(!view){
     return (
@@ -275,7 +375,7 @@ export default function Attempt({id}:{id:string}){
         <h1>Preparing your exam hall</h1>
         <p role="status">{error||message}</p>
         <button className="button primary" onClick={()=>void refresh()}>Retry connection</button>
-        <a href="/">Back to library</a>
+        <Link href="/">Back to library</Link>
       </main>
     );
   }
@@ -283,12 +383,7 @@ export default function Attempt({id}:{id:string}){
   const current=view.questions[index];
   if(!current)return null;
 
-  const answered=view.questions.filter(q=>answers[q.id]).length;
-  const flaggedCount=view.questions.filter(q=>flagged[q.id]).length;
-  const expired=remaining===0;
   const disabled=expired||submitting||conflict;
-  const time=remaining===null?'Untimed':`${Math.floor(remaining/3600)>0?`${Math.floor(remaining/3600)}:`:''}${String(Math.floor(remaining/60)%60).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}`;
-  const timerTone=remaining!==null&&remaining<300?'timer-low':remaining!==null&&remaining<900?'timer-warn':'';
   const isFlagged=Boolean(flagged[current.id]);
 
   return (
@@ -300,9 +395,7 @@ export default function Attempt({id}:{id:string}){
           <span>{answered} of {view.questions.length} answered</span>
         </div>
         <div className="exam-header-right">
-          <div className={`timer ${timerTone}`} aria-label={`Time remaining ${time}`}>
-            <span aria-hidden="true">◷</span>{time}
-          </div>
+          <ExamTimer anchor={timerAnchor} onExpire={handleExpire}/>
           <ThemeToggle/>
         </div>
       </header>
@@ -422,20 +515,13 @@ export default function Attempt({id}:{id:string}){
             <span><i className="legend-flagged"/>Flagged</span>
             <span><i/>Unanswered</span>
           </div>
-          <div className="question-grid">
-            {view.questions.map((q,i)=>(
-              <button
-                type="button"
-                key={q.id}
-                aria-label={`Question ${i+1}, ${answers[q.id]?'answered':'unanswered'}${flagged[q.id]?', flagged':''}`}
-                aria-current={index===i?'step':undefined}
-                className={`${answers[q.id]?'answered':''} ${flagged[q.id]?'flagged':''} ${index===i?'current':''}`}
-                onClick={()=>go(i)}
-              >
-                {i+1}
-              </button>
-            ))}
-          </div>
+          <QuestionGrid
+            questions={view.questions}
+            answers={answers}
+            flagged={flagged}
+            index={index}
+            onSelect={go}
+          />
           <button
             type="button"
             className="button primary submit-test"

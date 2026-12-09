@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { Brand,Credit } from '@/components/Brand';
 import Drill from '@/components/Drill';
@@ -18,8 +19,8 @@ export default async function DrillPage(){
         <div className="container header-inner">
           <Brand/>
           <nav className="header-nav" aria-label="Primary navigation">
-            <a className="nav-link" href="/">Mock exams</a>
-            <a className="nav-link active" href="/drill" aria-current="page">Course drills</a>
+            <Link className="nav-link" href="/">Mock exams</Link>
+            <Link className="nav-link active" href="/drill" aria-current="page">Course drills</Link>
             <ThemeToggle/>
           </nav>
         </div>

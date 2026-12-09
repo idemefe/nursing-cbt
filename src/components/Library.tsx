@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect,useMemo,useRef,useState } from 'react';
 import { devicePresentation,readDeviceStatuses,rememberAttempt,type DeviceStatus } from '@/lib/device-status';
 import ArrowIcon from './ArrowIcon';
@@ -7,6 +9,7 @@ import type { CbtSummary } from '@/lib/types';
 type TabKey=string;
 
 export default function Library({cbts,available}:{cbts:CbtSummary[];available:boolean}){
+  const router=useRouter();
   const [selected,setSelected]=useState<CbtSummary|null>(null);
   const [name,setName]=useState('');
   const [busy,setBusy]=useState(false);
@@ -38,15 +41,24 @@ export default function Library({cbts,available}:{cbts:CbtSummary[];available:bo
       }catch{}
     };
     update();
-    const clock=setInterval(()=>setNow(Date.now()),1000);
     window.addEventListener('storage',update);
     window.addEventListener('focus',update);
     return()=>{
-      clearInterval(clock);
       window.removeEventListener('storage',update);
       window.removeEventListener('focus',update);
     };
   },[]);
+
+  const hasActiveTimed=useMemo(
+    ()=>Object.values(statuses).some(s=>s.state==='in_progress'&&s.remainingMs!==null),
+    [statuses]
+  );
+
+  useEffect(()=>{
+    if(!hasActiveTimed)return;
+    const clock=setInterval(()=>setNow(Date.now()),15000);
+    return()=>clearInterval(clock);
+  },[hasActiveTimed]);
 
   useEffect(()=>{
     if(selected){dialog.current?.showModal();}
@@ -66,8 +78,23 @@ export default function Library({cbts,available}:{cbts:CbtSummary[];available:bo
       });
       const data=await response.json();
       if(!response.ok)throw new Error(data.error);
-      try{localStorage.setItem('cbt_active',JSON.stringify({id:data.id,title:selected.title}));}catch{}
-      window.location.assign(`/attempt/${data.id}`);
+      try{
+        localStorage.setItem('cbt_active',JSON.stringify({id:data.id,title:selected.title}));
+        if(data.view&&Array.isArray(data.view.questions)){
+          const remainingMs=data.view.deadline_at?Math.max(0,new Date(data.view.deadline_at).getTime()-new Date(data.view.server_now).getTime()):null;
+          rememberAttempt(localStorage,data.view,remainingMs);
+          localStorage.setItem(`cbt_attempt_view_${data.id}`,JSON.stringify(data.view));
+          localStorage.setItem(`cbt_attempt_state_${data.id}`,JSON.stringify({
+            revision:data.view.revision,
+            answers:{},
+            pending:{},
+            index:0,
+            savedAt:Date.now(),
+            remainingMs,
+          }));
+        }
+      }catch{}
+      router.push(`/attempt/${data.id}`);
     }catch(e){
       setError(e instanceof Error?e.message:'Unable to start. Please retry.');
       setBusy(false);
@@ -187,9 +214,9 @@ export default function Library({cbts,available}:{cbts:CbtSummary[];available:bo
             <div className="up-next-actions">
               {upNext.kind==='in_progress'&&upNext.pres.href?(
                 <>
-                  <a className="button primary" href={upNext.pres.href}>
+                  <Link className="button primary" href={upNext.pres.href}>
                     Continue <ArrowIcon/>
-                  </a>
+                  </Link>
                   <button type="button" className="button secondary" disabled={!available} onClick={()=>openRow(upNext.cbt)}>
                     Options
                   </button>
@@ -320,9 +347,9 @@ export default function Library({cbts,available}:{cbts:CbtSummary[];available:bo
           <>
             <p>{chosenStatus.label}</p>
             <div className="attempt-choice-actions">
-              <a className="button primary" href={chosenStatus.href||'#'}>
+              <Link className="button primary" href={chosenStatus.href||'#'}>
                 {inProgress?'Continue attempt':'View results'}
-              </a>
+              </Link>
               <button
                 type="button"
                 className="button secondary"

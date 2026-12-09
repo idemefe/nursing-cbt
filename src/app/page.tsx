@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Brand,Credit } from '@/components/Brand';
 import Library from '@/components/Library';
 import StudyBar from '@/components/StudyBar';
@@ -27,8 +28,8 @@ export default async function Home(){
         <div className="container header-inner">
           <Brand/>
           <nav className="header-nav" aria-label="Primary navigation">
-            <a className="nav-link active" href="/" aria-current="page">Mock exams</a>
-            <a className="nav-link" href="/drill">Course drills</a>
+            <Link className="nav-link active" href="/" aria-current="page">Mock exams</Link>
+            <Link className="nav-link" href="/drill">Course drills</Link>
             <ThemeToggle/>
           </nav>
         </div>

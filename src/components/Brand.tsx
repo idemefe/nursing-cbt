@@ -1,9 +1,10 @@
+import Link from 'next/link';
 import { FeedbackLinks } from './Feedback';
 import InstallApp from './InstallApp';
 
 export function Brand(){
   return (
-    <a className="brand" href="/" aria-label="Prehall home">
+    <Link className="brand" href="/" aria-label="Prehall home">
       <span className="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 20 20" fill="none">
           <rect x="3" y="2.5" width="14" height="15" rx="2.5" stroke="currentColor" strokeWidth="1.6"/>
@@ -11,7 +12,7 @@ export function Brand(){
         </svg>
       </span>
       <span className="brand-wordmark">Prehall</span>
-    </a>
+    </Link>
   );
 }
 
