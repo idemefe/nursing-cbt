@@ -332,8 +332,8 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
             </div>
           )}
 
-          <div className="question-navigation" style={{marginTop:20}}>
-            <span className="mono" style={{fontSize:12,color:'var(--muted)'}}>
+          <div className="question-navigation drill-navigation">
+            <span className="drill-hint mono">
               {picked?'Press Enter or Next':'Pick an option (A–D)'}
             </span>
             <button type="button" className="button primary" disabled={!picked} onClick={nextQuestion}>

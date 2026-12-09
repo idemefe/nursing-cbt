@@ -601,6 +601,35 @@ button.study-pill:hover {
   gap: 12px;
   flex-wrap: wrap;
 }
+.credit-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.footer-version {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+.footer-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  color: var(--muted);
+  transition: color 120ms ease, background 120ms ease;
+}
+.footer-x:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+  text-decoration: none;
+}
 .credit a { text-decoration: none; color: var(--ink-soft); font-weight: 500; }
 .credit a:hover { color: var(--ink); text-decoration: underline; }
 
@@ -1411,20 +1440,8 @@ input[type=checkbox] { accent-color: var(--ink); min-width: 16px; min-height: 16
   color: var(--ink);
   box-shadow: var(--shadow-sm);
 }
-.nav-jump-btn {
-  margin-top: 8px;
-  width: 100%;
-  min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
-  background: var(--bg-subtle);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-}
-.nav-jump-btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+.drill-navigation { margin-top: 20px; }
+.drill-hint { font-size: 12px; color: var(--muted); }
 .nav-empty {
   margin: 14px 0;
   font-size: 12.5px;
@@ -1526,8 +1543,14 @@ input[type=checkbox] { accent-color: var(--ink); min-width: 16px; min-height: 16
     background: var(--surface);
     border-top: 1px solid var(--line);
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
   }
   .question-navigation .button { flex: 1; }
+  .drill-navigation { justify-content: flex-end; }
+  .drill-hint { display: none; }
+  .drill-navigation .button { flex: 0 1 auto; min-width: 168px; }
+  .up-next-actions { gap: 10px; }
+  .result-actions-row { gap: 10px; }
   .exam-hint { display: none; }
 
   /* Mobile Results */
@@ -1540,7 +1563,9 @@ input[type=checkbox] { accent-color: var(--ink); min-width: 16px; min-height: 16
   .review-option > span:nth-child(2) { flex-basis: calc(100% - 42px); }
   .review-option small { margin-left: 36px; }
 
-  .credit-inner { flex-direction: column; text-align: center; }
+  .credit { padding: 14px 0; }
+  .credit-inner { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; gap: 8px; }
+  .footer-links { gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
   .feedback-dialog input, .feedback-dialog textarea, .feedback-dialog select,
   .admin-filters input:not([type=checkbox]), .admin-filters select,
   .admin-dialog input:not([type=checkbox]), .admin-dialog select, .admin-dialog textarea {

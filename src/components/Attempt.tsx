@@ -389,19 +389,6 @@ export default function Attempt({id}:{id:string}){
   const answered=useMemo(()=>view?view.questions.filter(q=>answers[q.id]).length:0,[view,answers]);
   const flaggedCount=useMemo(()=>view?view.questions.filter(q=>flagged[q.id]).length:0,[view,flagged]);
 
-  const jumpNextUnanswered=useCallback(()=>{
-    const cur=viewRef.current;
-    if(!cur)return;
-    const len=cur.questions.length;
-    for(let offset=1;offset<=len;offset++){
-      const i=(indexRef.current+offset)%len;
-      if(!answersRef.current[cur.questions[i].id]){
-        go(i);
-        return;
-      }
-    }
-  },[go]);
-
   if(!view){
     return (
       <main className="loading-state">
@@ -578,11 +565,6 @@ export default function Attempt({id}:{id:string}){
               Flagged ({flaggedCount})
             </button>
           </div>
-          {answered<view.questions.length&&(
-            <button type="button" className="nav-jump-btn" onClick={jumpNextUnanswered}>
-              Jump to next unanswered →
-            </button>
-          )}
           <div className="navigator-legend">
             <span><i className="legend-answered"/>Answered</span>
             <span><i className="legend-flagged"/>Flagged</span>
