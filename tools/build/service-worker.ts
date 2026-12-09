@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const worker=self as unknown as ServiceWorkerGlobalScope;
-const CACHE='prehall-shell-v5';
+const CACHE='prehall-shell-v6';
 const PRECACHE=['/icon-192.png','/icon-512.png','/apple-touch-icon.png','/manifest.webmanifest'];
 
 worker.addEventListener('install',event=>{

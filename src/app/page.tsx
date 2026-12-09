@@ -1,5 +1,6 @@
 import { Brand,Credit } from '@/components/Brand';
 import Library from '@/components/Library';
+import StudyBar from '@/components/StudyBar';
 import ThemeToggle from '@/components/ThemeToggle';
 import { listCbts } from '@/lib/server/attempts';
 import { databaseConfigured } from '@/lib/server/db';
@@ -36,12 +37,13 @@ export default async function Home(){
       <main className="container home-main">
         <section className="workspace-header">
           <div className="workspace-title-row">
-            <h1>Practice</h1>
-            <span className="workspace-tag mono">120 min · 70% pass · offline</span>
+            <h1>Mock exams</h1>
+            <span className="workspace-tag mono">{cbts.length} mocks · {totalQuestions.toLocaleString()} Qs · 120 min</span>
           </div>
           <p className="workspace-sub">
             Your quiet room before the exam hall. Full 250-question nursing council mocks with clinical rationales.
           </p>
+          <StudyBar/>
         </section>
 
         <Library cbts={cbts} available={available}/>

@@ -19,8 +19,9 @@ const jetbrainsMono=JetBrains_Mono({
 });
 
 export const metadata:Metadata={
-  title:'Prehall · Before the exam hall',
-  description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
+  metadataBase:new URL('https://prehall.vercel.app'),
+  title:'Prehall · Nursing Council Mock Exams & Course Drills',
+  description:'Focused 250-question timed NMCN & nursing council CBT mock exams and instant-rationale course drills across 16 official nursing courses.',
   applicationName:'Prehall',
   appleWebApp:{
     capable:true,
@@ -35,12 +36,12 @@ export const metadata:Metadata={
     apple:[{url:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}],
   },
   openGraph:{
-    title:'Prehall · Before the exam hall',
-    description:'Focused 250-question timed nursing council CBT practice with full clinical rationales and offline support.',
+    title:'Prehall · Nursing Council Mock Exams & Course Drills',
+    description:'42 full 250-question timed nursing council mocks and 16-course instant-rationale drills. Fast, offline-ready, mobile-first.',
     siteName:'Prehall',
     type:'website',
   },
-  robots:{index:false,follow:false},
+  robots:{index:true,follow:true},
 };
 
 export const viewport:Viewport={

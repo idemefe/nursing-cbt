@@ -2,6 +2,7 @@
 import { useCallback,useEffect,useMemo,useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ArrowIcon from './ArrowIcon';
+import { addMissedDrill,readMissedDrills,recordStudyActivity,removeMissedDrill,type StoredMissedQuestion } from '@/lib/study-tracker';
 import type { DrillCourseSummary,DrillSession } from '@/lib/server/drills';
 import type { Letter } from '@/lib/types';
 
@@ -20,6 +21,11 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
   const [index,setIndex]=useState(0);
   const [picks,setPicks]=useState<Record<string,Letter>>({});
   const [done,setDone]=useState(false);
+  const [missedQueue,setMissedQueue]=useState<StoredMissedQuestion[]>([]);
+
+  useEffect(()=>{
+    setMissedQueue(readMissedDrills());
+  },[]);
 
   useEffect(()=>{
     if(initialCourse&&courses.some(c=>c.course===initialCourse)){
@@ -58,7 +64,28 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
   const choose=useCallback((letter:Letter)=>{
     if(!current||picks[current.id])return;
     setPicks(prev=>({...prev,[current.id]:letter}));
-  },[current,picks]);
+    recordStudyActivity();
+    if(letter===current.correct_label){
+      setMissedQueue(removeMissedDrill(current.id));
+    }else{
+      setMissedQueue(addMissedDrill(current,session?.label));
+    }
+  },[current,picks,session]);
+
+  function startMissedReview(){
+    const saved=readMissedDrills();
+    if(!saved.length)return;
+    setSession({
+      course:'foundations',
+      label:'Missed Questions Review',
+      total:saved.length,
+      questions:saved,
+    });
+    setIndex(0);
+    setPicks({});
+    setDone(false);
+    window.scrollTo(0,0);
+  }
 
   const nextQuestion=useCallback(()=>{
     if(!session)return;
@@ -277,6 +304,29 @@ export default function Drill({courses}:{courses:DrillCourseSummary[]}){
       </section>
 
       {error&&<p className="notice error" role="alert">{error}</p>}
+
+      {missedQueue.length>0&&!activeCourseObj&&(
+        <section className="up-next-card" aria-label="Review missed questions">
+          <div className="up-next-top">
+            <span className="up-next-tag">
+              <span className="status-dot in-progress"/>
+              Spaced review · Saved on this device
+            </span>
+            <span className="pill">{missedQueue.length} to clear</span>
+          </div>
+          <div className="up-next-body">
+            <div className="up-next-info">
+              <h2>Review missed questions</h2>
+              <p>Re-drill the exact questions you missed in recent drills. Answering one right clears it from your queue.</p>
+            </div>
+            <div className="up-next-actions">
+              <button type="button" className="button primary" onClick={startMissedReview}>
+                Review {missedQueue.length} missed <ArrowIcon/>
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {activeCourseObj&&(
         <section className="up-next-card" aria-label="Selected course drill">

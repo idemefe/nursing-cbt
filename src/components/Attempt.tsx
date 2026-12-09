@@ -6,6 +6,7 @@ import ThemeToggle from './ThemeToggle';
 import type { Answers,AttemptView } from '@/lib/types';
 import { rememberAttempt } from '@/lib/device-status';
 import { mergeAttemptState } from '@/lib/attempt-state';
+import { recordStudyActivity } from '@/lib/study-tracker';
 
 type Stored={view:AttemptView;answers:Answers;pending:Answers;index:number;savedAt:number;remainingMs:number|null};
 
@@ -231,6 +232,7 @@ export default function Attempt({id}:{id:string}){
     pending.current[questionId]=token;
     setAnswers(answersRef.current);
     setMessage('Saved on this device · syncing…');
+    if(token)recordStudyActivity();
     persist();
   },[persist]);
 
