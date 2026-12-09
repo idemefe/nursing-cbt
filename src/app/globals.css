@@ -89,7 +89,6 @@
 
 /* Base */
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -1365,6 +1364,7 @@ input[type=checkbox] { accent-color: var(--ink); min-width: 16px; min-height: 16
   line-height: 1.5;
 }
 
+.results-review h2 { scroll-margin-top: 72px; }
 .review-filters {
   display: flex;
   align-items: center;
